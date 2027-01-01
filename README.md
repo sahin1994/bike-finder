@@ -16,19 +16,7 @@ It is a complete machine learning system, from the raw feed to the map: streamin
 
 ## How it works
 
-```mermaid
-flowchart LR
-  feed([Live feed]) -->|every minute| collector
-  collector --> readings[/Kafka: readings/]
-  readings --> recorder --> files[(Parquet files)]
-  readings --> clues[clue maker] --> topic[/Kafka: clues/]
-  files -.->|after a restart| clues
-  topic --> ours[predictor: arrivals and departures] --> redis[(Redis)] --> app[API and web app]
-  topic --> check[predictor: LightGBM]
-  ours --> db[(PostgreSQL)]
-  check --> db
-  readings --> checker --> db --> app
-```
+![A reading goes from the live feed through Kafka to the clue maker and two predictors, and on to the app. A recorder saves it, and a checker compares it with the predictions](docs/images/pipeline.svg)
 
 Each service is one small Python file in [`src/bike_finder/services`](src/bike_finder/services).
 
@@ -75,13 +63,7 @@ More numbers, and the four notebooks behind them, are in [Models](docs/models.md
 
 ## How a new version goes live
 
-```mermaid
-flowchart LR
-  files[(Archive and own recordings)] --> check[Check the data] --> train[Train] --> compare{As good as the live one?}
-  compare -->|no| kept[(Kept in MLflow)]
-  compare -->|yes| hidden[Runs along, hidden] --> you{A person decides} --> live[Live]
-  live -.->|one click back| older[An older version]
-```
+![New data is checked, a new version is trained and compared. If it is as good as the live one it runs along hidden, and a person decides whether it goes live. An older version is one click away](docs/images/new-version.svg)
 
 After a week of new recordings, Dagster trains both models again. A new version must be at least as good as the live one on days that neither has seen. Then it runs along in the real city without anyone seeing its answers, and a person decides in the app whether it goes live.
 

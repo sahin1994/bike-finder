@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 372" role="img" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+<title>How a reading travels from the live feed to the app</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5c6b64"/></marker></defs>
+<rect width="916" height="372" rx="12" fill="#fff"/>
+<rect x="24" y="28" width="140" height="48" rx="24.0" fill="#fff" stroke="#191919" stroke-width="1.5"/>
+<text x="94.0" y="57.0" text-anchor="middle" fill="#191919" font-weight="600">Live feed</text>
+<rect x="206" y="28" width="140" height="48" rx="7" fill="#00754a" stroke="#00754a" stroke-width="1.5"/>
+<text x="276.0" y="57.0" text-anchor="middle" fill="#fff" font-weight="600">Collector</text>
+<rect x="388" y="28" width="140" height="48" rx="7" fill="#e3f1ea" stroke="#00754a" stroke-width="1.5"/>
+<text x="458.0" y="48.5" text-anchor="middle" fill="#191919" font-weight="600">Kafka</text>
+<text x="458.0" y="65.5" text-anchor="middle" fill="#191919" font-weight="600">readings</text>
+<rect x="570" y="28" width="140" height="48" rx="7" fill="#00754a" stroke="#00754a" stroke-width="1.5"/>
+<text x="640.0" y="57.0" text-anchor="middle" fill="#fff" font-weight="600">Recorder</text>
+<rect x="752" y="28" width="140" height="48" rx="7" fill="#e3f1ea" stroke="#00754a" stroke-width="1.5"/>
+<text x="822.0" y="57.0" text-anchor="middle" fill="#191919" font-weight="600">Parquet files</text>
+<path d="M164 52 L204 52" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M346 52 L386 52" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M528 52 L568 52" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M710 52 L750 52" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="185" y="18" text-anchor="middle" fill="#5c6b64" font-size="12.5">every minute</text>
+<path d="M458 76 L458 104 L64 104 L64 178" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M64 104 L10 104 L10 334 L22 334" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M822 76 L822 130 L124 130 L124 178" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="640" y="123" text-anchor="middle" fill="#5c6b64" font-size="12.5">after a restart</text>
+<rect x="24" y="180" width="140" height="48" rx="7" fill="#00754a" stroke="#00754a" stroke-width="1.5"/>
+<text x="94.0" y="209.0" text-anchor="middle" fill="#fff" font-weight="600">Clue maker</text>
+<rect x="206" y="180" width="140" height="48" rx="7" fill="#e3f1ea" stroke="#00754a" stroke-width="1.5"/>
+<text x="276.0" y="200.5" text-anchor="middle" fill="#191919" font-weight="600">Kafka</text>
+<text x="276.0" y="217.5" text-anchor="middle" fill="#191919" font-weight="600">clues</text>
+<rect x="388" y="148" width="140" height="48" rx="7" fill="#00754a" stroke="#00754a" stroke-width="1.5"/>
+<text x="458.0" y="168.5" text-anchor="middle" fill="#fff" font-weight="600">Predictor: arrivals</text>
+<text x="458.0" y="185.5" text-anchor="middle" fill="#fff" font-weight="600">and departures</text>
+<rect x="388" y="222" width="140" height="48" rx="7" fill="#00754a" stroke="#00754a" stroke-width="1.5"/>
+<text x="458.0" y="242.5" text-anchor="middle" fill="#fff" font-weight="600">Predictor:</text>
+<text x="458.0" y="259.5" text-anchor="middle" fill="#fff" font-weight="600">LightGBM</text>
+<rect x="570" y="148" width="140" height="48" rx="7" fill="#e3f1ea" stroke="#00754a" stroke-width="1.5"/>
+<text x="640.0" y="177.0" text-anchor="middle" fill="#191919" font-weight="600">Redis</text>
+<rect x="570" y="222" width="140" height="48" rx="7" fill="#e3f1ea" stroke="#00754a" stroke-width="1.5"/>
+<text x="640.0" y="251.0" text-anchor="middle" fill="#191919" font-weight="600">PostgreSQL</text>
+<rect x="752" y="180" width="140" height="48" rx="24.0" fill="#fff" stroke="#191919" stroke-width="1.5"/>
+<text x="822.0" y="200.5" text-anchor="middle" fill="#191919" font-weight="600">API and</text>
+<text x="822.0" y="217.5" text-anchor="middle" fill="#191919" font-weight="600">web app</text>
+<rect x="24" y="310" width="140" height="48" rx="7" fill="#00754a" stroke="#00754a" stroke-width="1.5"/>
+<text x="94.0" y="339.0" text-anchor="middle" fill="#fff" font-weight="600">Checker</text>
+<path d="M164 204 L204 204" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M346 204 L367 204 L367 172 L386 172" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M367 204 L367 246 L386 246" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M528 172 L568 172" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M528 184 L548 184 L548 238 L568 238" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M528 254 L568 254" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M710 172 L730 172 L730 196 L750 196" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M710 246 L730 246 L730 212 L750 212" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M164 334 L640 334 L640 272" fill="none" stroke="#5c6b64" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="400" y="326" text-anchor="middle" fill="#5c6b64" font-size="12.5">what really happened, next to what was predicted</text>
+</svg>

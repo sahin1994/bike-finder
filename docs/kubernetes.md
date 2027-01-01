@@ -13,19 +13,7 @@ You need [k3d](https://k3d.io) and kubectl (`brew install k3d kubectl`), about 3
 
 The app is at http://localhost:8075, and Grafana at http://grafana.localhost:8075.
 
-```mermaid
-flowchart LR
-  you([Visitor]) --> door[Front door] --> app1[App] & app2[App]
-  subgraph cluster [Cluster of two computers]
-    door
-    app1
-    app2
-    pipeline[Collector, recorder, clue maker, predictors, checker]
-    storage[(Kafka, Redis, PostgreSQL)]
-  end
-  app1 & app2 & pipeline --> storage
-  mlflow[(MLflow)] -->|the live models| app1 & app2 & pipeline
-```
+![A visitor reaches one of two copies of the app through the front door. The app and the pipeline share the storage, and the pipeline gets the live models from MLflow](images/cluster.svg)
 
 The files are in [`k8s/base`](../k8s/base). What is special about a cluster on one computer is in [`k8s/local`](../k8s/local), so a cloud needs only a small folder of its own.
 
