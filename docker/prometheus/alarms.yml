@@ -1,0 +1,36 @@
+# What wakes us up. Grafana shows these at the top of its page.
+# `max by`: in Kubernetes a copy that was just replaced still has numbers for some minutes.
+groups:
+  - name: pipeline
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        annotations: { summary: "{{ $labels.instance }} does not answer" }
+
+      - alert: FeedIsLate
+        expr: time() - max by (service) (bikes_reading_time_seconds{service="collector"}) > 300
+        for: 1m
+        annotations: { summary: "The newest reading is older than 5 minutes" }
+
+      - alert: PredictionsAreLate
+        expr: time() - max by (service) (bikes_reading_time_seconds{service=~"predictor.*"}) > 420
+        for: 1m
+        annotations: { summary: "{{ $labels.service }} has no prediction for the last 7 minutes" }
+
+      - alert: ManyProblems
+        expr: sum by (service, kind) (increase(bikes_problems_total[15m])) > 5
+        annotations: { summary: "{{ $labels.service }}: {{ $labels.kind }}, more than 5 in 15 minutes" }
+
+  - name: model
+    rules:
+      # The gap is over one day. It needs some hours of predictions before it means anything.
+      - alert: PromisesDrift
+        expr: abs(bikes_promise_gap{wait="30"}) > 1.5
+        for: 3h
+        annotations: { summary: "{{ $labels.model }} says {{ $value | printf \"%.1f\" }} points too much or too little" }
+
+      - alert: CityLooksDifferent
+        expr: count(max by (clue) (abs(bikes_clue_shift)) > 0.75) >= 3
+        for: 6h
+        annotations: { summary: "{{ $value }} clues are far from what the model learned. Time to train again?" }
