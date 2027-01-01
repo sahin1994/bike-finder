@@ -1,0 +1,8 @@
+# In a cluster a program can also be gone completely. Then it has no numbers to raise an alarm with.
+groups:
+  - name: cluster
+    rules:
+      - alert: ProgramMissing
+        expr: count(count by (program) (up{job="bikes"} == 1)) < 7
+        for: 2m
+        annotations: { summary: "Only {{ $value }} of 7 programs are running" }

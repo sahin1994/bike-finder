@@ -1,0 +1,44 @@
+# Everything Bike Finder needs in a Kubernetes cluster. What is special about one place (this
+# computer, later a cloud) goes into a folder next to this one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bikes
+
+resources:
+  - namespace.yaml
+  - storage.yaml
+  - pipeline.yaml
+  - app.yaml
+  - monitoring.yaml
+  - network.yaml
+
+# A change in a setting gives this a new name, so every program restarts with it by itself
+configMapGenerator:
+  - name: settings
+    literals:
+      - BF_KAFKA=kafka:9092
+      - BF_REDIS=redis://redis:6379/0
+      - BF_DATA=/app/data
+      - BF_HEARTBEAT=/tmp/alive
+      - HOME=/tmp
+      - OMP_NUM_THREADS=2
+  # The same alarms and the same Grafana page as in compose.yaml
+  - name: prometheus
+    files: [prometheus.yml, cluster-alarms.yml, ../../docker/prometheus/alarms.yml]
+  - name: grafana-sources
+    files: [../../docker/grafana/provisioning/datasources/prometheus.yaml]
+  - name: grafana-pages
+    files: [../../docker/grafana/provisioning/dashboards/bikes.yaml]
+  - name: grafana-dashboards
+    files: [../../docker/grafana/dashboards/bikes.json]
+
+# What many of them share is written once, in rules/
+patches:
+  - path: rules/ours.yaml
+    target: { kind: Deployment, labelSelector: ours=yes }
+  - path: rules/service.yaml
+    target: { kind: Deployment, labelSelector: part=pipeline }
+  - path: rules/with-models.yaml
+    target: { kind: Deployment, labelSelector: models=yes }
+  - path: rules/safe.yaml
+    target: { kind: Deployment|StatefulSet }

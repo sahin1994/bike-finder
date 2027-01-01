@@ -1,0 +1,25 @@
+# For every service of the pipeline. Nobody visits it, so it shows that it lives by touching a file
+# every second. It is ready when it touches the file for the first time, and it is restarted when
+# it has not done so for three minutes.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: all }
+spec:
+  replicas: 1
+  template:
+    metadata:
+      labels: { metrics: "9000" }
+    spec:
+      containers:
+        - name: main
+          ports:
+            - { name: metrics, containerPort: 9000 }
+          startupProbe:
+            exec: { command: [test, -f, /tmp/alive] }
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            exec: { command: [bash, -c, 'test -n "$(find /tmp/alive -mmin -3)"'] }
+            periodSeconds: 30
+            timeoutSeconds: 5

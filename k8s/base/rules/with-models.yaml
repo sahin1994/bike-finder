@@ -1,0 +1,37 @@
+# For every program that reads a model. Fetches it from MLflow before the program starts, and keeps
+# following MLflow while it runs.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: all }
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: first-models
+          image: bike-finder
+          command: [python, -m, bike_finder.services.model_fetcher, --once]
+          envFrom: &settings [{ configMapRef: { name: settings } }]
+          volumeMounts: &disks
+            - { name: models, mountPath: /app/data/models }
+            - { name: tmp, mountPath: /tmp }
+          securityContext: &safe
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+        - name: newer-models
+          image: bike-finder
+          command: [python, -m, bike_finder.services.model_fetcher]
+          restartPolicy: Always  # so it keeps running next to the program
+          envFrom: *settings
+          volumeMounts: *disks
+          securityContext: *safe
+          resources:
+            requests: { cpu: 5m, memory: 60Mi }
+            limits: { memory: 160Mi }
+      containers:
+        - name: main
+          volumeMounts:
+            - { name: models, mountPath: /app/data/models, readOnly: true }
+      volumes:
+        - name: models
+          emptyDir: {}

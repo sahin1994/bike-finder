@@ -1,0 +1,49 @@
+# Nobody may talk to anybody, except where a line below says so.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: nobody }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# Kafka, Redis and the database: only for our own programs, and they never call out themselves
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: storage }
+spec:
+  podSelector: { matchLabels: { part: storage } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { uses: storage } } }]
+      ports: [{ port: 9092 }, { port: 6379 }, { port: 5432 }]
+---
+# The two pages: from the front door of the cluster
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: pages }
+spec:
+  podSelector: { matchExpressions: [{ key: name, operator: In, values: [app, grafana] }] }
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: traefik } }
+      ports: [{ port: 8000 }, { port: 3000 }]
+---
+# The numbers: Prometheus reads them from every program, and Grafana reads them from Prometheus
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: numbers }
+spec:
+  podSelector: { matchExpressions: [{ key: metrics, operator: Exists }] }
+  ingress:
+    - from: [{ podSelector: { matchLabels: { name: prometheus } } }]
+      ports: [{ port: 8000 }, { port: 9000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: prometheus }
+spec:
+  podSelector: { matchLabels: { name: prometheus } }
+  ingress:
+    - from: [{ podSelector: { matchLabels: { name: grafana } } }]
+      ports: [{ port: 9090 }]

@@ -1,0 +1,20 @@
+# For everything: no root, no extra rights, and a fast move away from a computer that died.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: all }
+spec:
+  revisionHistoryLimit: 3
+  template:
+    spec:
+      enableServiceLinks: false  # else KAFKA_PORT appears, and the Kafka image reads it as a setting
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: main
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+      tolerations:
+        - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 20 }
+        - { key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 20 }

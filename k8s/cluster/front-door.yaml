@@ -1,0 +1,16 @@
+# The front door (Traefik) comes with k3s, with one copy. This gives every computer its own.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata: { name: traefik, namespace: kube-system }
+spec:
+  valuesContent: |-
+    deployment: { replicas: 2 }
+    updateStrategy:
+      rollingUpdate: { maxUnavailable: 1, maxSurge: 0 }
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector: { matchLabels: { app.kubernetes.io/name: traefik } }
+    service:
+      spec: { externalTrafficPolicy: Local }  # visitors of a computer use the door on that computer

@@ -1,0 +1,13 @@
+# When a computer dies, Kubernetes needs up to a minute to notice. Until then the front door still
+# knows the copies of the app that ran there. It gives up on them quickly, and asks another copy.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata: { name: quick }
+spec:
+  forwardingTimeouts: { dialTimeout: 500ms }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: second-try }
+spec:
+  retry: { attempts: 4, initialInterval: 50ms }

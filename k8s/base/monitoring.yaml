@@ -1,0 +1,99 @@
+# Prometheus finds every program by itself, by asking Kubernetes. That is all it may ask.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: prometheus }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: prometheus }
+rules:
+  - { apiGroups: [""], resources: [pods], verbs: [get, list, watch] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: prometheus }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: prometheus }
+subjects: [{ kind: ServiceAccount, name: prometheus }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: prometheus }
+spec:
+  selector: { name: prometheus }
+  ports: [{ port: 9090 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: prometheus }
+spec:
+  serviceName: prometheus
+  selector: { matchLabels: { name: prometheus } }
+  template:
+    metadata: { labels: { name: prometheus } }
+    spec:
+      serviceAccountName: prometheus
+      securityContext: { runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534 }
+      containers:
+        - name: main
+          image: prom/prometheus:v3.8.1
+          args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=30d]
+          ports: [{ containerPort: 9090 }]
+          readinessProbe: { httpGet: { path: /-/ready, port: 9090 } }
+          resources:
+            requests: { cpu: 20m, memory: 60Mi }
+            limits: { memory: 400Mi }
+          volumeMounts:
+            - { name: settings, mountPath: /etc/prometheus }
+            - { name: data, mountPath: /prometheus }
+      volumes:
+        - name: settings
+          configMap: { name: prometheus }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: grafana }
+spec:
+  selector: { name: grafana }
+  ports: [{ port: 80, targetPort: 3000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: grafana }
+spec:
+  selector: { matchLabels: { name: grafana } }
+  template:
+    metadata: { labels: { name: grafana } }
+    spec:
+      securityContext: { runAsUser: 472, runAsGroup: 0, fsGroup: 472 }
+      containers:
+        - name: main
+          image: grafana/grafana:12.3.1
+          env:  # anyone may look, and nobody can change anything
+            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "true" }
+            - { name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer }
+            - { name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION, value: "true" }
+            - { name: GF_ANALYTICS_REPORTING_ENABLED, value: "false" }
+            - { name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false" }
+            - { name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES, value: "false" }
+            - { name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true" }
+            - { name: GF_NEWS_NEWS_FEED_ENABLED, value: "false" }
+            - { name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /etc/dashboards/bikes.json }
+          ports: [{ containerPort: 3000 }]
+          readinessProbe: { httpGet: { path: /api/health, port: 3000 } }
+          resources:
+            requests: { cpu: 20m, memory: 100Mi }
+            limits: { memory: 400Mi }
+          volumeMounts:
+            - { name: sources, mountPath: /etc/grafana/provisioning/datasources }
+            - { name: pages, mountPath: /etc/grafana/provisioning/dashboards }
+            - { name: dashboards, mountPath: /var/lib/grafana/dashboards }
+            - { name: dashboards, mountPath: /etc/dashboards }
+      volumes:
+        - { name: sources, configMap: { name: grafana-sources } }
+        - { name: pages, configMap: { name: grafana-pages } }
+        - { name: dashboards, configMap: { name: grafana-dashboards } }

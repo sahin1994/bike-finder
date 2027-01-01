@@ -1,0 +1,29 @@
+# Bike Finder in a small cluster on this computer. `make cluster` starts it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bikes
+resources: [../base, grafana-door.yaml, second-try.yaml]
+
+configMapGenerator:
+  - name: settings
+    behavior: merge
+    literals:  # Dagster and MLflow run on the computer itself
+      - BF_DAGSTER=http://host.docker.internal:3080
+      - BF_MLFLOW=http://host.docker.internal:5065
+
+patches:
+  - target: { kind: Service, name: app }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value: { traefik.ingress.kubernetes.io/service.serverstransport: bikes-quick@kubernetescrd }
+  - target: { kind: Ingress, name: app }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value: { traefik.ingress.kubernetes.io/router.middlewares: bikes-second-try@kubernetescrd }
+  # A disk here is a folder on one computer of the cluster, so what needs one always goes there.
+  # In a cloud the disk travels along, and this is not needed.
+  - target: { kind: Deployment|StatefulSet, name: kafka|db|prometheus|recorder|clue-maker }
+    patch: |
+      - { op: add, path: /spec/template/spec/nodeSelector, value: { disks: "here" } }

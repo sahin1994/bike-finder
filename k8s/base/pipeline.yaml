@@ -1,0 +1,129 @@
+# From the street to a prediction, in the order of the work.
+#
+# Recreate: first stop the old one, then start the new one, because two at once would do the work
+# twice. The next message waits in Kafka meanwhile. The predictors overlap instead: a second answer
+# to the same reading changes nothing, and the app never misses one.
+
+# The disk for the readings. The clue maker reads the last seven days back after a restart
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: readings }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 5Gi } }
+---
+# Fetches the live feed every minute
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: collector, labels: { ours: "yes", part: pipeline } }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { name: collector } }
+  template:
+    metadata: { labels: { name: collector, part: pipeline } }
+    spec:
+      containers:
+        - name: main
+          image: bike-finder
+          command: [python, -m, bike_finder.services.collector]
+          resources:
+            requests: { cpu: 50m, memory: 100Mi }
+            limits: { memory: 300Mi }
+---
+# Saves the readings as files
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: recorder, labels: { ours: "yes", part: pipeline } }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { name: recorder } }
+  template:
+    metadata: { labels: { name: recorder, part: pipeline } }
+    spec:
+      containers:
+        - name: main
+          image: bike-finder
+          command: [python, -m, bike_finder.services.recorder]
+          resources:
+            requests: { cpu: 50m, memory: 130Mi }
+            limits: { memory: 400Mi }
+          volumeMounts: [{ name: readings, mountPath: /app/data/live }]
+      volumes:
+        - name: readings
+          persistentVolumeClaim: { claimName: readings }
+---
+# Turns every reading into clues
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: clue-maker, labels: { ours: "yes", part: pipeline } }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { name: clue-maker } }
+  template:
+    metadata: { labels: { name: clue-maker, part: pipeline } }
+    spec:
+      containers:
+        - name: main
+          image: bike-finder
+          command: [python, -m, bike_finder.services.clue_maker]
+          resources:
+            requests: { cpu: 50m, memory: 220Mi }
+            limits: { memory: 900Mi }
+          volumeMounts: [{ name: readings, mountPath: /app/data/live, readOnly: true }]
+      volumes:
+        - name: readings
+          persistentVolumeClaim: { claimName: readings }
+---
+# Our own model: its answers go to the app
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: predictor-arrivals, labels: { ours: "yes", part: pipeline, models: "yes" } }
+spec:
+  strategy: { type: RollingUpdate }
+  selector: { matchLabels: { name: predictor-arrivals } }
+  template:
+    metadata: { labels: { name: predictor-arrivals, part: pipeline } }
+    spec:
+      containers:
+        - name: main
+          image: bike-finder-models
+          command: [python, -m, bike_finder.services.predictor, arrivals]
+          resources:
+            requests: { cpu: 50m, memory: 300Mi }
+            limits: { memory: 800Mi }
+---
+# The second opinion, which nobody sees
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: predictor-lightgbm, labels: { ours: "yes", part: pipeline, models: "yes" } }
+spec:
+  strategy: { type: RollingUpdate }
+  selector: { matchLabels: { name: predictor-lightgbm } }
+  template:
+    metadata: { labels: { name: predictor-lightgbm, part: pipeline } }
+    spec:
+      containers:
+        - name: main
+          image: bike-finder-models
+          command: [python, -m, bike_finder.services.predictor, lightgbm]
+          resources:
+            requests: { cpu: 50m, memory: 170Mi }
+            limits: { memory: 500Mi }
+---
+# Looks later who was right
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: checker, labels: { ours: "yes", part: pipeline } }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { name: checker } }
+  template:
+    metadata: { labels: { name: checker, part: pipeline } }
+    spec:
+      containers:
+        - name: main
+          image: bike-finder
+          command: [python, -m, bike_finder.services.checker]
+          resources:
+            requests: { cpu: 50m, memory: 100Mi }
+            limits: { memory: 400Mi }

@@ -1,0 +1,36 @@
+# For every program of our own: the settings, and a disk nobody can write to.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: all }
+spec:
+  progressDeadlineSeconds: 120  # a new version that is not ready by then has failed
+  template:
+    metadata:
+      labels: { uses: storage }  # may talk to Kafka, Redis and the database, see network.yaml
+    spec:
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
+      initContainers:
+        - name: wait-for-storage
+          image: bike-finder
+          command: [bash, -c]
+          args:
+            - for door in kafka/9092 db/5432 redis/6379; do
+              until timeout 2 bash -c "exec 3<>/dev/tcp/$door" 2>/dev/null; do echo waiting for $door; sleep 1; done; done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: main
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db, key: password } }
+            - { name: BF_DATABASE, value: "postgresql://postgres:$(DB_PASSWORD)@db:5432/bikes" }
+          envFrom:
+            - configMapRef: { name: settings }
+          securityContext: { readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}

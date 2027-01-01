@@ -1,0 +1,82 @@
+# The web app and its API: at least two copies, on different computers if there are any.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: app, labels: { ours: "yes", models: "yes" } }
+spec:
+  # No number of copies here: the autoscaler below decides
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }  # a new copy must be ready before an old one goes
+  selector: { matchLabels: { name: app } }
+  template:
+    metadata: { labels: { name: app, metrics: "8000" } }
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: { matchLabels: { name: app } }
+          matchLabelKeys: [pod-template-hash]  # do not count old copies that leave after a release
+          nodeTaintsPolicy: Honor  # nor a computer that is gone
+      containers:
+        - name: main
+          image: bike-finder-app
+          command: [uvicorn, --factory, "bike_finder.api:create_app", --host, 0.0.0.0, --port, "8000"]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 2
+            failureThreshold: 60  # the first city of a new cluster takes a minute
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: { path: /metrics, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }  # until no new visitors are sent here
+          resources:
+            requests: { cpu: 150m, memory: 150Mi }
+            limits: { memory: 400Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: app }
+spec:
+  selector: { name: app }
+  ports: [{ port: 80, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: app }
+spec:
+  rules:
+    - http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: app, port: { number: 80 } } } }
+---
+# More copies when it is busy, fewer again when it is quiet
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: app }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: app }
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        container: main
+        name: cpu
+        target: { type: Utilization, averageUtilization: 200 }  # of the 150m it asks for
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 120 }
+---
+# Maintenance on a computer may never take the last copy
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: app }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { name: app } }
