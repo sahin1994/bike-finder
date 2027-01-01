@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.ruff_cache/
+.pytest_cache/
+.env
+.DS_Store
+# The bike data may not be republished, so it never goes into Git
+/data/
+
+# The web app
+node_modules/
+/web/dist/
+/web/test-results/
