@@ -1,0 +1,1195 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Bike Finder",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/city": {
+   "get": {
+    "summary": "City",
+    "operationId": "city_api_city_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/City"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/chance": {
+   "get": {
+    "summary": "Chance",
+    "operationId": "chance_api_chance_get",
+    "parameters": [
+     {
+      "name": "station",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "description": "The id from /api/city",
+       "title": "Station"
+      },
+      "description": "The id from /api/city"
+     },
+     {
+      "name": "minutes",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "maximum": 60,
+       "minimum": 1,
+       "title": "Minutes"
+      }
+     },
+     {
+      "name": "want",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "bike",
+        "dock"
+       ],
+       "type": "string",
+       "default": "bike",
+       "title": "Want"
+      }
+     },
+     {
+      "name": "many",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 10,
+       "minimum": 1,
+       "default": 1,
+       "title": "Many"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Chance"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/record": {
+   "get": {
+    "summary": "Record",
+    "operationId": "record_api_record_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Record"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/pipeline": {
+   "get": {
+    "summary": "Pipeline",
+    "operationId": "pipeline_api_pipeline_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Pipeline"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/studio": {
+   "get": {
+    "summary": "Studio",
+    "operationId": "studio_api_studio_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Studio"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/studio/train": {
+   "post": {
+    "summary": "Train",
+    "operationId": "train_api_studio_train_post",
+    "parameters": [
+     {
+      "name": "x-bike-finder",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Bike-Finder"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Started"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/studio/{model}/live/{version}": {
+   "post": {
+    "summary": "Go Live",
+    "operationId": "go_live_api_studio__model__live__version__post",
+    "parameters": [
+     {
+      "name": "model",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "arrivals",
+        "lightgbm"
+       ],
+       "type": "string",
+       "title": "Model"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     },
+     {
+      "name": "x-bike-finder",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Bike-Finder"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Started"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/studio/{model}/stop": {
+   "post": {
+    "summary": "Stop Running Along",
+    "operationId": "stop_running_along_api_studio__model__stop_post",
+    "parameters": [
+     {
+      "name": "model",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "arrivals",
+        "lightgbm"
+       ],
+       "type": "string",
+       "title": "Model"
+      }
+     },
+     {
+      "name": "x-bike-finder",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Bike-Finder"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Started"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Chance": {
+    "properties": {
+     "station": {
+      "type": "string",
+      "title": "Station"
+     },
+     "reading": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Reading"
+     },
+     "minutes": {
+      "type": "integer",
+      "title": "Minutes"
+     },
+     "want": {
+      "type": "string",
+      "enum": [
+       "bike",
+       "dock"
+      ],
+      "title": "Want"
+     },
+     "many": {
+      "type": "integer",
+      "title": "Many"
+     },
+     "chance": {
+      "type": "number",
+      "title": "Chance"
+     }
+    },
+    "type": "object",
+    "required": [
+     "station",
+     "reading",
+     "minutes",
+     "want",
+     "many",
+     "chance"
+    ],
+    "title": "Chance"
+   },
+   "City": {
+    "properties": {
+     "reading": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Reading"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "stations": {
+      "items": {
+       "$ref": "#/components/schemas/Station"
+      },
+      "type": "array",
+      "title": "Stations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reading",
+     "version",
+     "stations"
+    ],
+    "title": "City"
+   },
+   "Day": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "title": "Day"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "warnings": {
+      "type": "integer",
+      "title": "Warnings"
+     },
+     "came_true": {
+      "type": "integer",
+      "title": "Came True"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day",
+     "model",
+     "warnings",
+     "came_true"
+    ],
+    "title": "Day"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Hidden": {
+    "properties": {
+     "hours": {
+      "type": "number",
+      "title": "Hours"
+     },
+     "moments": {
+      "type": "integer",
+      "title": "Moments"
+     },
+     "new": {
+      "$ref": "#/components/schemas/Marks"
+     },
+     "live": {
+      "$ref": "#/components/schemas/Marks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hours",
+     "moments",
+     "new",
+     "live"
+    ],
+    "title": "Hidden",
+    "description": "The comparison while it runs along, on the live city."
+   },
+   "Marks": {
+    "properties": {
+     "right": {
+      "type": "number",
+      "title": "Right"
+     },
+     "found": {
+      "type": "number",
+      "title": "Found"
+     },
+     "honesty_error": {
+      "type": "number",
+      "title": "Honesty Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "right",
+     "found",
+     "honesty_error"
+    ],
+    "title": "Marks"
+   },
+   "ModelStory": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "in_use": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "In Use"
+     },
+     "switching": {
+      "type": "boolean",
+      "title": "Switching"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/Version"
+      },
+      "type": "array",
+      "title": "Versions"
+     },
+     "hidden": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Hidden"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "in_use",
+     "switching",
+     "versions",
+     "hidden"
+    ],
+    "title": "ModelStory"
+   },
+   "Pipeline": {
+    "properties": {
+     "services": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Service"
+      },
+      "type": "object",
+      "title": "Services"
+     }
+    },
+    "type": "object",
+    "required": [
+     "services"
+    ],
+    "title": "Pipeline"
+   },
+   "Record": {
+    "properties": {
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since"
+     },
+     "live": {
+      "items": {
+       "$ref": "#/components/schemas/Score"
+      },
+      "type": "array",
+      "title": "Live"
+     },
+     "days": {
+      "items": {
+       "$ref": "#/components/schemas/Day"
+      },
+      "type": "array",
+      "title": "Days"
+     },
+     "replay": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Replay"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "trained": {
+      "items": {
+       "$ref": "#/components/schemas/Trained"
+      },
+      "type": "array",
+      "title": "Trained"
+     }
+    },
+    "type": "object",
+    "required": [
+     "since",
+     "live",
+     "days",
+     "replay",
+     "trained"
+    ],
+    "title": "Record"
+   },
+   "Replay": {
+    "properties": {
+     "made_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Made At"
+     },
+     "wait": {
+      "type": "integer",
+      "title": "Wait"
+     },
+     "stations": {
+      "items": {
+       "$ref": "#/components/schemas/ReplayStation"
+      },
+      "type": "array",
+      "title": "Stations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "made_at",
+     "wait",
+     "stations"
+    ],
+    "title": "Replay"
+   },
+   "ReplayStation": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "risk": {
+      "type": "number",
+      "title": "Risk"
+     },
+     "bikes": {
+      "type": "integer",
+      "title": "Bikes"
+     },
+     "later": {
+      "type": "integer",
+      "title": "Later"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "risk",
+     "bikes",
+     "later"
+    ],
+    "title": "ReplayStation"
+   },
+   "Run": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "job": {
+      "type": "string",
+      "title": "Job"
+     },
+     "about": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "About"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "waiting",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "State"
+     },
+     "started": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Started"
+     },
+     "ended": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended"
+     },
+     "steps": {
+      "additionalProperties": {
+       "type": "string",
+       "enum": [
+        "waiting",
+        "running",
+        "done",
+        "failed"
+       ]
+      },
+      "type": "object",
+      "title": "Steps"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     },
+     "link": {
+      "type": "string",
+      "title": "Link"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "job",
+     "about",
+     "state",
+     "started",
+     "ended",
+     "steps",
+     "problem",
+     "link"
+    ],
+    "title": "Run"
+   },
+   "Score": {
+    "properties": {
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "wait": {
+      "type": "integer",
+      "title": "Wait"
+     },
+     "moments": {
+      "type": "integer",
+      "title": "Moments"
+     },
+     "warnings": {
+      "type": "integer",
+      "title": "Warnings"
+     },
+     "came_true": {
+      "type": "integer",
+      "title": "Came True"
+     },
+     "ran_out": {
+      "type": "integer",
+      "title": "Ran Out"
+     },
+     "honesty_error": {
+      "type": "number",
+      "title": "Honesty Error"
+     },
+     "promises": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array",
+       "maxItems": 3,
+       "minItems": 3
+      },
+      "type": "array",
+      "title": "Promises"
+     }
+    },
+    "type": "object",
+    "required": [
+     "model",
+     "wait",
+     "moments",
+     "warnings",
+     "came_true",
+     "ran_out",
+     "honesty_error",
+     "promises"
+    ],
+    "title": "Score"
+   },
+   "Service": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "reading": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Reading"
+     },
+     "facts": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Facts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "reading",
+     "facts"
+    ],
+    "title": "Service"
+   },
+   "Started": {
+    "properties": {
+     "run": {
+      "type": "string",
+      "title": "Run"
+     }
+    },
+    "type": "object",
+    "required": [
+     "run"
+    ],
+    "title": "Started"
+   },
+   "Station": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "at": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "At"
+     },
+     "bikes": {
+      "type": "integer",
+      "title": "Bikes"
+     },
+     "room": {
+      "type": "integer",
+      "title": "Room"
+     },
+     "speeds": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 3,
+       "minItems": 3
+      },
+      "type": "array",
+      "title": "Speeds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "at",
+     "bikes",
+     "room",
+     "speeds"
+    ],
+    "title": "Station"
+   },
+   "Studio": {
+    "properties": {
+     "dagster": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dagster"
+     },
+     "mlflow": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mlflow"
+     },
+     "hours": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hours"
+     },
+     "hours_needed": {
+      "type": "number",
+      "title": "Hours Needed"
+     },
+     "models": {
+      "items": {
+       "$ref": "#/components/schemas/ModelStory"
+      },
+      "type": "array",
+      "title": "Models"
+     },
+     "runs": {
+      "items": {
+       "$ref": "#/components/schemas/Run"
+      },
+      "type": "array",
+      "title": "Runs"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dagster",
+     "mlflow",
+     "hours",
+     "hours_needed",
+     "models",
+     "runs"
+    ],
+    "title": "Studio"
+   },
+   "Test": {
+    "properties": {
+     "new": {
+      "$ref": "#/components/schemas/Marks"
+     },
+     "live": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Marks"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "since": {
+      "type": "string",
+      "title": "Since"
+     },
+     "until": {
+      "type": "string",
+      "title": "Until"
+     },
+     "passed": {
+      "type": "boolean",
+      "title": "Passed"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     }
+    },
+    "type": "object",
+    "required": [
+     "new",
+     "live",
+     "since",
+     "until",
+     "passed",
+     "why"
+    ],
+    "title": "Test",
+    "description": "The comparison before a version may run along."
+   },
+   "Trained": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "learned_from": {
+      "type": "string",
+      "title": "Learned From"
+     },
+     "learned_until": {
+      "type": "string",
+      "title": "Learned Until"
+     },
+     "scores": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "type": "number"
+       },
+       "type": "object"
+      },
+      "type": "object",
+      "title": "Scores"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "version",
+     "learned_from",
+     "learned_until",
+     "scores"
+    ],
+    "title": "Trained"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "Version": {
+    "properties": {
+     "number": {
+      "type": "integer",
+      "title": "Number"
+     },
+     "made_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Made At"
+     },
+     "learned_from": {
+      "type": "string",
+      "title": "Learned From"
+     },
+     "learned_until": {
+      "type": "string",
+      "title": "Learned Until"
+     },
+     "examples": {
+      "type": "integer",
+      "title": "Examples"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "live",
+       "next",
+       "was live",
+       "did not pass",
+       "not used"
+      ],
+      "title": "State"
+     },
+     "live_since": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live Since"
+     },
+     "test": {
+      "$ref": "#/components/schemas/Test"
+     },
+     "link": {
+      "type": "string",
+      "title": "Link"
+     }
+    },
+    "type": "object",
+    "required": [
+     "number",
+     "made_at",
+     "learned_from",
+     "learned_until",
+     "examples",
+     "state",
+     "live_since",
+     "test",
+     "link"
+    ],
+    "title": "Version"
+   }
+  }
+ }
+}

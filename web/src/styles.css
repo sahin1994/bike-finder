@@ -1,0 +1,1133 @@
+/* Bike Finder.
+   The look comes from the street: green bike lane paint, green street signs, white lettering.
+   Overpass is an open font based on the letters of American road signs. */
+@font-face {
+  font-family: Overpass;
+  src: url("./assets/overpass.woff2") format("woff2");
+  font-weight: 100 900;
+}
+
+:root {
+  --lane: #00734c; /* bike lane paint: the main color, and "good" */
+  --lane-deep: #005236; /* wells inside the green panel */
+  --amber: #f5a800; /* could go wrong */
+  --stop: #d7263d; /* don't count on it */
+  --ink: #1b1b1b;
+  --soft: #5b5f5d;
+  --line: #d9dedb;
+  --paper: #ffffff;
+  --mint: #e3f3eb; /* selected and hovered */
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 17px / 1.5 Overpass,
+    system-ui,
+    sans-serif;
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+}
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* Top bar */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 24px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+.top a {
+  color: inherit;
+  text-decoration: none;
+}
+.brand {
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+.top nav {
+  display: flex;
+  gap: 6px;
+}
+.top nav a {
+  padding: 11px 14px 9px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.top nav a:hover {
+  background: var(--mint);
+}
+.top nav a[aria-current] {
+  color: var(--lane);
+  background: var(--mint);
+}
+.fresh {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.fresh::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--lane);
+}
+.fresh.late {
+  color: #6b4700;
+  font-weight: 700;
+}
+.fresh.late::before {
+  background: var(--amber);
+}
+
+/* Page 1 */
+.find {
+  height: calc(100dvh - 61px);
+  min-height: 520px;
+  display: grid;
+  grid-template: auto 1fr / 420px 1fr;
+}
+.ask {
+  background: var(--lane);
+  color: #fff;
+  padding: 26px 24px 20px;
+}
+.ask h1 {
+  font-size: 33px;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  min-height: 2.24em;
+  text-wrap: balance;
+}
+.choices {
+  display: flex;
+  gap: 12px;
+  margin: 14px 0 20px;
+}
+.switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--lane-deep);
+}
+.switch button {
+  border: 0;
+  background: none;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 4px 14px 0;
+  border-radius: 7px;
+  font-weight: 700;
+  color: #fff;
+}
+.switch button:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--lane-deep);
+}
+.switch.dark {
+  background: var(--lane);
+}
+.lane-label {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* The slider is a bike lane: white edges, a dashed middle line, and you on it */
+.lane {
+  padding-top: 6px;
+}
+.lane input {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  cursor: grab;
+  border-block: 3px solid #fff;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.8) 0 14px, transparent 14px 28px) center /
+    100% 3px no-repeat,
+    var(--lane-deep);
+}
+.lane input:active {
+  cursor: grabbing;
+}
+.lane input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 58px;
+  height: 38px;
+  border: 0;
+  border-radius: 19px;
+  background: #fff var(--bike) center / 38px no-repeat;
+  box-shadow: 0 2px 8px rgb(0 40 25 / 0.45);
+}
+.lane input::-moz-range-thumb {
+  width: 58px;
+  height: 38px;
+  border: 0;
+  border-radius: 19px;
+  background: #fff var(--bike) center / 38px no-repeat;
+}
+.lane {
+  --bike: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26' fill='none' stroke='%23005236' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='17' r='7'/%3E%3Ccircle cx='31' cy='17' r='7'/%3E%3Cpath d='M9 17l6-10h12l-8 10zM15 7l4 10M31 17L26 3h5M12 7h6'/%3E%3C/svg%3E");
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 22px 0;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer {
+  overflow: auto;
+  padding: 22px 24px 28px;
+  border-right: 1px solid var(--line);
+}
+.answer h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 750;
+}
+.answer .sub {
+  color: var(--soft);
+  font-size: 15px;
+  margin-top: 2px;
+}
+
+/* The list of stations near you */
+.near {
+  margin-top: 12px;
+}
+.near button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  padding: 13px 8px 11px;
+}
+.near li:last-child button {
+  border-bottom: 1px solid var(--line);
+}
+.near button:hover {
+  background: var(--mint);
+}
+.near strong {
+  font-weight: 700;
+  line-height: 1.25;
+}
+.near small {
+  grid-column: 2;
+  font-size: 15px;
+  color: var(--soft);
+}
+.near .chance {
+  font-size: 23px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The three levels differ in shape, not only in color: full, ringed, hollow */
+.dot {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.dot.good {
+  background: var(--lane);
+}
+.dot.maybe {
+  background: var(--amber);
+  border: 3px solid #6b4700;
+}
+.dot.risky {
+  background: #fff;
+  border: 4px solid var(--stop);
+}
+
+.answer .after {
+  margin-top: 12px;
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 700;
+  color: var(--lane);
+  text-decoration: underline;
+}
+
+/* One station */
+.back {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  margin: -8px 0 8px;
+  font-weight: 700;
+  color: var(--lane);
+  min-height: 40px;
+}
+.back:hover {
+  text-decoration: underline;
+}
+.signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sign {
+  background: var(--lane);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--lane);
+  border-radius: 5px;
+  margin: 2px;
+  padding: 6px 14px 2px;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.verdict {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0 14px;
+}
+.verdict b {
+  font-size: 68px;
+  line-height: 1;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  padding-top: 0.1em;
+}
+.verdict b.risky {
+  color: var(--stop);
+}
+.verdict b.good {
+  color: var(--lane);
+}
+.verdict strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.verdict span {
+  display: block;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.docks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 6px;
+}
+.docks i {
+  width: 9px;
+  height: 20px;
+  border-radius: 2px;
+  border: 1.5px solid #9aa39e;
+}
+.docks i.full {
+  background: var(--lane);
+  border-color: var(--lane);
+}
+.block {
+  margin-top: 20px;
+}
+.block h3 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.better {
+  width: 100%;
+  margin: 2px 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 14px 16px 12px;
+  border: 2px solid var(--lane);
+  border-radius: 10px;
+  background: var(--mint);
+}
+.better:hover {
+  background: #d2ebde;
+}
+.better strong {
+  display: block;
+  line-height: 1.25;
+}
+.better span {
+  font-size: 15px;
+  color: #3c4541;
+}
+.better b {
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--lane);
+}
+
+/* Charts */
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+svg text {
+  font:
+    500 13px Overpass,
+    sans-serif;
+  fill: var(--soft);
+}
+svg .strong {
+  font-weight: 700;
+  fill: var(--ink);
+}
+.curve {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+/* Map */
+.map-box {
+  grid-area: 1 / 2 / 3 / 3;
+  position: relative;
+  min-height: 0;
+  background: #eef1ee;
+}
+#map {
+  position: absolute;
+  inset: 0;
+}
+#map .maplibregl-ctrl-attrib {
+  font:
+    400 12px / 1.6 Overpass,
+    sans-serif;
+}
+.legend {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 18px;
+  padding: 11px 16px 8px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(0 40 25 / 0.16);
+  font-size: 15px;
+  font-weight: 600;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend .dot {
+  margin-top: -3px;
+}
+.you {
+  cursor: grab;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.you::after {
+  content: "You";
+  position: absolute;
+  right: 28px;
+  top: -5px;
+  padding: 3px 9px 0;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font:
+    700 14px / 1.6 Overpass,
+    sans-serif;
+}
+
+/* Pages 2 and 3 */
+.text {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 52px 24px 80px;
+}
+.text h1 {
+  font-size: clamp(34px, 5vw, 54px);
+  line-height: 1.08;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.text h2 {
+  font-size: 25px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.text p {
+  max-width: 62ch;
+}
+.lead {
+  font-size: 20px;
+  margin-top: 12px;
+  color: #3c4541;
+}
+.text > section {
+  margin-top: 56px;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+}
+.split > div > h2 + p {
+  min-height: 3em;
+  margin-top: 6px;
+}
+.note {
+  font-size: 15px;
+  color: var(--soft);
+  margin-top: 12px;
+}
+.split svg {
+  margin-top: 18px;
+}
+.tools {
+  margin: 16px 0;
+}
+.replay {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.replay li {
+  min-height: 108px;
+  padding: 12px 12px 8px;
+  border-radius: 8px;
+  border: 2px solid var(--lane);
+  background: var(--lane);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  transition:
+    background 0.35s,
+    color 0.35s,
+    border-color 0.35s;
+}
+.replay li.empty {
+  background: #fff;
+  color: var(--stop);
+  border-color: var(--stop);
+}
+.replay span {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.replay b {
+  font-size: 19px;
+  font-weight: 800;
+}
+.scroll {
+  overflow-x: auto;
+  margin-top: 14px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--soft);
+}
+th,
+td {
+  padding: 13px 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+th:not(:first-child),
+td:not(:first-child) {
+  text-align: right;
+}
+.ours {
+  background: var(--mint);
+  font-weight: 700;
+}
+
+/* The pipeline is a bike lane with stops */
+.route {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 40px;
+  padding: 18px 0;
+  border-radius: 12px;
+  background:
+    linear-gradient(#fff, #fff) 0 14px / 100% 3px no-repeat,
+    linear-gradient(#fff, #fff) 0 calc(100% - 14px) / 100% 3px no-repeat,
+    var(--lane);
+}
+.route button {
+  position: relative;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: #fff;
+  padding: 22px 6px 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.route i {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  border: 5px solid #fff;
+  background: var(--lane);
+  position: relative;
+  z-index: 1;
+}
+.route li:not(:last-child) button::before {
+  content: "";
+  position: absolute;
+  top: 33px;
+  left: calc(50% + 20px);
+  width: calc(100% - 40px);
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #fff 0 10px, transparent 10px 20px);
+}
+.route button:hover i {
+  background: var(--lane-deep);
+}
+.route button[aria-pressed="true"] i {
+  background: var(--amber);
+}
+.route .late i {
+  border-color: var(--amber);
+}
+.route small {
+  font-weight: 500;
+}
+.text > .stop {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 40px;
+  min-height: 128px;
+}
+.stop p {
+  font-size: 18px;
+}
+.stop dl {
+  margin: 0;
+  min-width: 260px;
+}
+.stop dt {
+  font-size: 15px;
+  color: var(--soft);
+}
+.stop dd {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.models {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+}
+.model {
+  padding: 18px;
+  border-radius: 10px;
+  border: 2px dashed #9aa39e;
+}
+.model.live {
+  border: 2px solid var(--lane);
+  background: var(--mint);
+}
+.model h3 {
+  font-size: 17px;
+  line-height: 1.25;
+}
+.model p {
+  font-size: 15px;
+  color: #4a504d;
+}
+.model b {
+  display: block;
+  font-size: 36px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  margin-top: 12px;
+  line-height: 1.1;
+}
+.model span {
+  font-size: 15px;
+}
+.alarms li {
+  padding: 13px 0 11px;
+  border-bottom: 1px solid var(--line);
+}
+.alarms {
+  margin-top: 6px;
+}
+.alarms b {
+  display: block;
+}
+
+/* Models */
+.live-now .job {
+  color: var(--soft);
+  min-height: 0;
+  margin-top: 2px;
+}
+.live-now .sign {
+  display: inline-block;
+  font-size: 34px;
+  padding: 10px 20px 4px;
+  margin: 16px 2px 14px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  margin: 0;
+}
+.facts dt {
+  color: var(--soft);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+/* The one place that asks something of you, so it is the only panel on the page */
+.decision {
+  padding: 28px;
+  border-radius: 12px;
+  background: var(--mint);
+}
+.decision > h2 + p {
+  margin: 6px 0 24px;
+}
+.decision h3 {
+  font-size: 18px;
+}
+.decision .note {
+  margin: 2px 0 8px;
+  color: #3c4541;
+}
+.decision th {
+  color: #3c4541;
+}
+.decision th,
+.decision td {
+  border-color: #b5d3c4;
+}
+.decision small {
+  color: #3c4541;
+}
+.duel th:first-child,
+.duel td:first-child {
+  padding-left: 0;
+}
+.duel small {
+  display: block;
+}
+.duel td {
+  font-size: 18px;
+  vertical-align: top;
+}
+.duel td:first-child {
+  font-size: 16px;
+}
+.duel .wins {
+  font-weight: 800;
+  color: var(--lane-deep);
+}
+.progress {
+  margin-top: 20px;
+}
+.progress p {
+  font-size: 16px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+/* Again a bike lane: it fills with fresh paint */
+.track {
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #cfd8d3;
+}
+.track span {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  background:
+    repeating-linear-gradient(90deg, #fff 0 12px, transparent 12px 24px) 6px 50% / 100% 2px
+    no-repeat,
+    var(--lane);
+  transition: width 0.6s;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.text .buttons p {
+  flex-basis: 100%;
+  max-width: none;
+}
+.main,
+.plain {
+  min-height: 48px;
+  padding: 6px 20px 2px;
+  border-radius: 8px;
+  font-weight: 700;
+  border: 2px solid var(--lane);
+}
+.main {
+  background: var(--lane);
+  color: #fff;
+}
+.main:hover {
+  background: var(--lane-deep);
+}
+.plain {
+  background: none;
+  color: var(--lane-deep);
+}
+.plain:hover {
+  background: #fff;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.last {
+  margin-top: 28px;
+  font-size: 18px;
+}
+.last + .route.four {
+  margin-top: 12px;
+}
+.route.four {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 24px;
+}
+.route.four li {
+  position: relative;
+  padding: 22px 6px 20px;
+  color: #fff;
+  text-align: center;
+  line-height: 1.25;
+}
+.route.four b,
+.route.four small {
+  display: block;
+}
+.route.four small {
+  font-size: 15px;
+}
+.route.four li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 33px;
+  left: calc(50% + 20px);
+  width: calc(100% - 40px);
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #fff 0 10px, transparent 10px 20px);
+}
+.route.four .done i {
+  background: #fff;
+}
+.route.four .running i {
+  background: var(--amber);
+}
+.route.four .failed i {
+  background: var(--stop);
+}
+.notice {
+  margin-top: 20px;
+  padding: 14px 18px 11px;
+  border-radius: 8px;
+  background: #fff3d6;
+}
+.notice.bad {
+  background: #fdecee;
+}
+.text .notice {
+  max-width: none;
+}
+.versions th[scope] {
+  padding-top: 24px;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--ink);
+}
+.versions td:nth-child(2),
+.versions th:nth-child(2) {
+  text-align: left;
+}
+.versions small {
+  color: var(--soft);
+}
+.versions .link {
+  margin-left: 12px;
+  min-height: 32px;
+}
+.text a {
+  color: var(--lane);
+  font-weight: 700;
+}
+.diary li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 24px;
+}
+.diary span {
+  color: var(--soft);
+}
+.diary .failed {
+  color: #a81c30;
+}
+.doors {
+  display: flex;
+  gap: 24px;
+  margin-top: 28px;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* On a narrow map, the legend moves above the map credits */
+@media (max-width: 1360px) {
+  .legend {
+    bottom: 46px;
+  }
+}
+
+@media (max-width: 800px) {
+  body {
+    padding-bottom: 60px;
+  }
+  .top {
+    min-height: 48px;
+    padding: 0 16px;
+  }
+  /* Pages move to the bottom, where the thumb is */
+  .top nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    justify-content: space-between;
+    gap: 0;
+    padding: 6px 8px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+  }
+  .top nav a {
+    min-height: 46px;
+    padding: 13px 5px 8px;
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+  .fresh {
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: right;
+  }
+  .ask {
+    padding: 18px 16px 12px;
+  }
+  .ask h1 {
+    font-size: 27px;
+    min-height: 0;
+  }
+  .choices {
+    margin: 10px 0 12px;
+  }
+  .map-box {
+    flex: none;
+    height: 40vh;
+    min-height: 290px;
+  }
+  .find {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .answer {
+    order: 3;
+    border: 0;
+    overflow: visible;
+    padding: 20px 16px 28px;
+  }
+  .legend {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 9px 10px 6px;
+    font-size: 13px;
+  }
+  .maplibregl-ctrl-bottom-right {
+    bottom: 48px;
+  }
+  .text {
+    padding: 32px 16px 56px;
+  }
+  .split {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+  .split > div > h2 + p {
+    min-height: 0;
+  }
+  .text > section {
+    margin-top: 44px;
+  }
+  .replay {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* The route turns and runs down the page */
+  .route {
+    grid-template-columns: 1fr;
+    padding: 10px 18px;
+    background:
+      linear-gradient(#fff, #fff) 10px 0 / 3px 100% no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - 10px) 0 / 3px 100% no-repeat,
+      var(--lane);
+  }
+  .route button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 8px;
+    text-align: left;
+  }
+  .route i {
+    margin: 0;
+    flex: none;
+  }
+  .route li:not(:last-child) button::before {
+    top: 41px;
+    left: 19px;
+    width: 4px;
+    height: 26px;
+    background: repeating-linear-gradient(#fff 0 7px, transparent 7px 13px);
+  }
+  .text > .stop {
+    grid-template-columns: 1fr;
+  }
+  .decision {
+    margin-inline: -16px;
+    padding: 24px 16px;
+    border-radius: 0;
+  }
+  .duel {
+    font-size: 16px;
+  }
+  .versions {
+    min-width: 620px; /* slides sideways inside its box */
+  }
+  .route.four {
+    grid-template-columns: 1fr;
+  }
+  .route.four li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 8px;
+  }
+  .route.four li:not(:last-child)::before {
+    top: 41px;
+    left: 19px;
+    width: 4px;
+    height: 26px;
+    background: repeating-linear-gradient(#fff 0 7px, transparent 7px 13px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
