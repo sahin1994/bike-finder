@@ -1,0 +1,47 @@
+# Runs on every push: code style, then all tests. None of them needs the real bike data.
+name: checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: local-only }
+        ports: ["5435:5432"]
+        options: --health-cmd "pg_isready" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen --no-default-groups --group dev --group models --group training
+      - run: uv run --no-sync ruff check src tests scripts
+      - run: uv run --no-sync ruff format --check src tests scripts
+      - run: uv run --no-sync pytest
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: web }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run check
+      - run: npm test
+      - run: npm run e2e
+
+  # Are the files for Kubernetes complete and correct? This needs no cluster.
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set -o pipefail
+          kubectl kustomize --load-restrictor LoadRestrictionsNone k8s/local |
+            docker run --rm -i ghcr.io/yannh/kubeconform:v0.7.0 -strict -skip Middleware,ServersTransport -summary -kubernetes-version 1.36.0
